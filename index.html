@@ -1,0 +1,98 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <title>Permisos de Trabajos - ERRES / ENAP</title>
+  <style>
+    :root { --navy-dark:#061c3d; --navy-mid:#0b2956; --navy-light:#133b78; --yellow:#f4b400; --bg:#eef2f7; --text:#102a43; --muted:#486581; --border:#d9e2ec; }
+    * { box-sizing:border-box; margin:0; padding:0; font-family:'Segoe UI',Roboto,Arial,sans-serif; }
+    body { background:var(--bg); color:var(--text); height:100vh; display:flex; flex-direction:column; overflow:hidden; padding:12px 18px; gap:12px; }
+    .top-header { background:linear-gradient(90deg,var(--navy-dark),var(--navy-mid),var(--navy-dark)); border-radius:10px; padding-right:20px; height:82px; display:grid; grid-template-columns:290px 1fr 310px; align-items:center; color:#fff; overflow:hidden; box-shadow:0 4px 10px rgba(6,28,61,.18); }
+    .logo-card { background:#fff; height:100%; padding:8px 18px; display:flex; align-items:center; justify-content:center; border-right:4px solid var(--yellow); }
+    .logo-card img { max-height:62px; max-width:100%; object-fit:contain; }
+    .header-center { text-align:center; padding:0 12px; }
+    .header-center h1 { font-size:30px; font-weight:800; letter-spacing:1px; text-transform:uppercase; }
+    .header-center p { font-size:15px; color:#d9e2ec; margin-top:4px; }
+    .header-right { display:flex; flex-direction:column; align-items:flex-end; border-left:1px solid rgba(255,255,255,.2); padding-left:16px; gap:3px; }
+    .psmc-badge { background:var(--yellow); color:var(--navy-dark); font-weight:900; font-size:17px; padding:3px 12px; border-radius:6px; }
+    .fecha-actual { font-size:14px; font-weight:600; text-transform:capitalize; }
+    .ultima-act { font-size:13px; color:#bcccdc; }
+    .ultima-act span { color:var(--yellow); font-weight:700; }
+    .middle-section { display:grid; grid-template-columns:235px 250px 1fr; gap:12px; height:155px; }
+    .kpi-box { background:linear-gradient(180deg,var(--navy-mid),var(--navy-dark)); border-radius:10px; padding:14px 18px; color:#fff; display:flex; flex-direction:column; justify-content:space-between; }
+    .kpi-title { font-size:14px; font-weight:700; color:#e2e8f0; }
+    .kpi-sub { font-size:11px; color:#9fb3c8; margin-top:2px; }
+    .kpi-value-row { display:flex; align-items:center; justify-content:space-between; margin-top:6px; }
+    .kpi-icon { width:44px; height:44px; border-radius:8px; background:rgba(255,255,255,.1); display:flex; align-items:center; justify-content:center; font-size:22px; }
+    .kpi-number { font-size:46px; font-weight:800; line-height:1; }
+    .chart-card { background:#fff; border-radius:10px; border:1px solid var(--border); display:flex; flex-direction:column; overflow:hidden; }
+    .chart-header { background:var(--navy-mid); color:#fff; padding:7px 16px; font-size:14px; font-weight:700; display:flex; justify-content:space-between; }
+    .chart-header span { font-size:12px; color:var(--yellow); text-transform:capitalize; }
+    .chart-body { flex:1; display:grid; grid-template-columns:repeat(6,1fr); align-items:flex-end; gap:10px; padding:22px 16px 8px; }
+    .bar-col { display:flex; flex-direction:column; align-items:center; height:100%; justify-content:flex-end; }
+    .bar-val { font-size:15px; font-weight:800; color:var(--navy-dark); margin-bottom:4px; }
+    .bar-fill { width:52%; min-height:6px; border-radius:5px 5px 0 0; transition:height .5s ease; }
+    .bar-label { font-size:11px; font-weight:700; text-align:center; margin-top:6px; height:26px; display:flex; align-items:center; }
+    .table-card { flex:1; background:#fff; border-radius:10px; border:1px solid var(--border); display:flex; flex-direction:column; overflow:hidden; }
+    .yellow-line { height:5px; background:var(--yellow); }
+    .table-banner { background:linear-gradient(90deg,var(--navy-dark),var(--navy-mid)); color:#fff; padding:10px 20px; display:flex; justify-content:space-between; align-items:center; }
+    .banner-left { display:flex; align-items:center; gap:12px; }
+    .banner-icon { background:var(--yellow); color:var(--navy-dark); font-weight:900; padding:4px 8px; border-radius:5px; }
+    .banner-title { font-size:21px; font-weight:800; }
+    .banner-right { display:flex; align-items:center; gap:12px; font-size:15px; }
+    .countdown-text strong { color:var(--yellow); font-size:17px; }
+    .controls-mini { display:flex; gap:6px; margin-left:8px; }
+    .btn-ctrl { background:rgba(255,255,255,.12); border:1px solid rgba(255,255,255,.25); color:#fff; padding:4px 9px; border-radius:5px; cursor:pointer; font-size:12px; font-weight:600; }
+    .table-scroll { flex:1; overflow-y:auto; }
+    table { width:100%; border-collapse:collapse; text-align:left; }
+    thead { background:var(--navy-light); color:#fff; position:sticky; top:0; }
+    th { padding:11px 14px; font-size:14px; border-right:1px solid rgba(255,255,255,.12); }
+    td { padding:10px 14px; font-size:14px; font-weight:600; border-bottom:1px solid var(--border); border-right:1px solid #f0f4f8; }
+    tbody tr:nth-child(even) { background:#f8fafc; }
+    .permiso-num { background:#e6f4ea; color:#0d652d; border:1px solid #b7e1cd; padding:3px 10px; border-radius:6px; font-weight:800; }
+    .esp-tag { background:#fff4e5; color:#b25000; border:1px solid #ffd8a8; padding:2px 8px; border-radius:5px; font-size:12px; font-weight:700; text-transform:uppercase; }
+    .empty-msg { text-align:center; padding:50px 20px; font-size:17px; color:var(--muted); font-weight:600; }
+    .bottom-footer { background:var(--navy-dark); color:#fff; border-radius:8px; padding:8px 20px; display:flex; justify-content:space-between; align-items:center; font-size:14px; font-weight:600; }
+    .footer-left { display:flex; align-items:center; gap:10px; }
+    .check-circle { background:#fff; color:var(--navy-dark); width:20px; height:20px; border-radius:50%; display:inline-flex; align-items:center; justify-content:center; font-weight:900; font-size:12px; }
+    .area-pills { display:flex; gap:6px; }
+    .pill-item { padding:3px 10px; border-radius:12px; font-size:11px; background:rgba(255,255,255,.1); color:#cbd5e1; cursor:pointer; }
+    .pill-item.active { background:var(--yellow); color:var(--navy-dark); font-weight:800; }
+  </style>
+</head>
+<body>
+  <header class="top-header">
+    <div class="logo-card"><img src="logo_erres.png" alt="ERRES" /></div>
+    <div class="header-center"><h1>PERMISOS DE TRABAJOS</h1><p>Servicio de Mantención Civil Mecánica - ENAP Refinerías S.A.</p></div>
+    <div class="header-right">
+      <div class="psmc-badge" id="codigoSemana">PSMC 48</div>
+      <div class="fecha-actual" id="fechaActualTexto">Cargando fecha...</div>
+      <div class="ultima-act">Última actualización: <span id="horaActualizacion">--:-- hrs.</span></div>
+    </div>
+  </header>
+  <section class="middle-section">
+    <div class="kpi-box"><div><div class="kpi-title">Permisos recibidos hoy</div><div class="kpi-sub" id="subFechaHoy">Fecha en curso</div></div><div class="kpi-value-row"><div class="kpi-icon">📋</div><div class="kpi-number" id="kpiHoy">0</div></div></div>
+    <div class="kpi-box"><div><div class="kpi-title">Semana en curso</div><div class="kpi-sub" id="subRangoSemana">(Mar - Lun)</div></div><div class="kpi-value-row"><div class="kpi-icon">📅</div><div class="kpi-number" id="kpiSemana">0</div></div></div>
+    <div class="chart-card"><div class="chart-header"><div>📊 Distribución mensual por área (Acumulado)</div><span id="mesActualLabel">Noviembre 2026</span></div><div class="chart-body" id="graficoMensual"></div></div>
+  </section>
+  <main class="table-card">
+    <div class="yellow-line"></div>
+    <div class="table-banner">
+      <div class="banner-left"><span class="banner-icon">☰</span><div class="banner-title" id="tituloAreaTabla">Permisos de Trabajo – FRACCIONAMIENTO / HIDRÓGENO</div></div>
+      <div class="banner-right"><span id="contadorArea">Área 1 de 6</span><span>|</span><span class="countdown-text">Próxima área en: <strong id="timerSegundos">00:20 s</strong></span><div class="controls-mini"><button class="btn-ctrl" onclick="moverArea(-1)">◀</button><button class="btn-ctrl" id="btnPausa" onclick="alternarPausa()">⏸</button><button class="btn-ctrl" onclick="moverArea(1)">▶</button></div></div>
+    </div>
+    <div class="table-scroll">
+      <table>
+        <thead><tr><th style="width:15%">División</th><th style="width:22%">Planta</th><th style="width:14%">TAG</th><th style="width:11%">Especialidad</th><th style="width:27%">Descripción del trabajo</th><th style="width:11%">N.° de permiso</th></tr></thead>
+        <tbody id="cuerpoTabla"><tr><td colspan="6" class="empty-msg">Cargando permisos...</td></tr></tbody>
+      </table>
+    </div>
+  </main>
+  <footer class="bottom-footer">
+    <div class="footer-left"><span class="check-circle">✓</span><span>Seguridad primero, siempre</span></div>
+    <div class="area-pills" id="pillsNavegacion"></div>
+    <div>ERRES – Información de Permisos de Trabajo</div>
+  </footer>
+  <script src="app_tablero.js"></script>
+</body>
+</html>

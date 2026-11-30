@@ -1,0 +1,128 @@
+const AREAS_CONFIG = [
+  { nombre: "FRACCIONAMIENTO / HIDRÓGENO", corto: "Fracc. / Hidrógeno", color: "#1d4ed8" },
+  { nombre: "COKER / ALQUILACIÓN", corto: "Coker / Alquilación", color: "#0284c7" },
+  { nombre: "CRACKING", corto: "Cracking", color: "#15803d" },
+  { nombre: "SUMINISTROS", corto: "Suministros", color: "#d97706" },
+  { nombre: "ZONA INTERMEDIA", corto: "Zona Intermedia", color: "#6d28d9" },
+  { nombre: "OLEODUCTO - ACUEDUCTO", corto: "Oleo. / Acueducto", color: "#0d9488" }
+];
+
+const SEGUNDOS_ROTACION = 20;
+let areaIndex = 0, segundos = SEGUNDOS_ROTACION, enPausa = false, baseDatos = [];
+
+function formatoISO(f) {
+  return `${f.getFullYear()}-${String(f.getMonth() + 1).padStart(2, '0')}-${String(f.getDate()).padStart(2, '0')}`;
+}
+
+// Convierte "30-11-2026" o "30/11/2026" a "2026-11-30" automaticamente
+function normalizarFecha(str) {
+  if (!str) return "";
+  const limpio = str.trim();
+  const m = limpio.match(/^(\d{2})[-/](\d{2})[-/](\d{4})$/);
+  if (m) return `${m[3]}-${m[2]}-${m[1]}`;
+  return limpio;
+}
+
+function obtenerInfoSemanaOperativa(fechaRef) {
+  const f = new Date(fechaRef.getFullYear(), fechaRef.getMonth(), fechaRef.getDate());
+  const diasDesdeMartes = (f.getDay() - 2 + 7) % 7;
+  const inicioMartes = new Date(f); inicioMartes.setDate(f.getDate() - diasDesdeMartes);
+  const finLunes = new Date(inicioMartes); finLunes.setDate(inicioMartes.getDate() + 6);
+  const primerEnero = new Date(inicioMartes.getFullYear(), 0, 1);
+  const martesSemana1 = new Date(primerEnero); martesSemana1.setDate(primerEnero.getDate() - ((primerEnero.getDay() - 2 + 7) % 7));
+  const numSemana = Math.round((inicioMartes - martesSemana1) / 604800000) + 1;
+  const fmt = d => `${String(d.getDate()).padStart(2, '0')}/${String(d.getMonth() + 1).padStart(2, '0')}`;
+  return {
+    codigo: `PSMC ${numSemana}`,
+    inicioISO: formatoISO(inicioMartes),
+    finISO: formatoISO(finLunes),
+    rangoTexto: `(Mar ${fmt(inicioMartes)} - Lun ${fmt(finLunes)})`
+  };
+}
+
+function actualizarEncabezadoTiempo() {
+  const ahora = new Date();
+  const infoSem = obtenerInfoSemanaOperativa(ahora);
+  document.getElementById('codigoSemana').textContent = infoSem.codigo;
+  document.getElementById('subRangoSemana').textContent = infoSem.rangoTexto;
+  document.getElementById('fechaActualTexto').textContent = ahora.toLocaleDateString('es-CL', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' });
+  document.getElementById('mesActualLabel').textContent = ahora.toLocaleDateString('es-CL', { month: 'long', year: 'numeric' });
+}
+
+function recargarScriptDatos() {
+  const old = document.getElementById('scriptDatosVivo');
+  if (old) old.remove();
+  const s = document.createElement('script');
+  s.id = 'scriptDatosVivo';
+  s.src = 'datos.js?t=' + Date.now();
+  s.onload = () => {
+    if (Array.isArray(window.DATOS_PERMISOS)) baseDatos = window.DATOS_PERMISOS;
+    const a = new Date();
+    document.getElementById('horaActualizacion').textContent = `${String(a.getHours()).padStart(2, '0')}:${String(a.getMinutes()).padStart(2, '0')} hrs.`;
+    renderizar();
+  };
+  s.onerror = () => renderizar();
+  document.body.appendChild(s);
+}
+
+function renderizar() {
+  actualizarEncabezadoTiempo();
+  const ahora = new Date(), hoyISO = formatoISO(ahora), infoSem = obtenerInfoSemanaOperativa(ahora);
+  const inicioMesISO = `${ahora.getFullYear()}-${String(ahora.getMonth() + 1).padStart(2, '0')}-01`;
+
+  const delDia = baseDatos.filter(r => normalizarFecha(r.Fecha) === hoyISO);
+  const deLaSemana = baseDatos.filter(r => { const f = normalizarFecha(r.Fecha); return f >= infoSem.inicioISO && f <= infoSem.finISO; });
+  const delMes = baseDatos.filter(r => { const f = normalizarFecha(r.Fecha); return f >= inicioMesISO && f <= hoyISO; });
+
+  document.getElementById('kpiHoy').textContent = delDia.length;
+  document.getElementById('subFechaHoy').textContent = `Fecha: ${hoyISO.split('-').reverse().join('-')}`;
+  document.getElementById('kpiSemana').textContent = deLaSemana.length;
+
+  const conteos = AREAS_CONFIG.map(a => ({ ...a, total: delMes.filter(r => (r.Area || '').toUpperCase() === a.nombre).length }));
+  const maxVal = Math.max(...conteos.map(c => c.total), 1);
+  document.getElementById('graficoMensual').innerHTML = conteos.map(c => `
+    <div class="bar-col">
+      <div class="bar-val">${c.total}</div>
+      <div class="bar-fill" style="height:${Math.max(Math.round((c.total / maxVal) * 100), 6)}%;background:${c.color}"></div>
+      <div class="bar-label">${c.corto}</div>
+    </div>`).join('');
+
+  const areaObj = AREAS_CONFIG[areaIndex];
+  document.getElementById('tituloAreaTabla').textContent = `Permisos de Trabajo – ${areaObj.nombre}`;
+  document.getElementById('contadorArea').textContent = `Área ${areaIndex + 1} de ${AREAS_CONFIG.length}`;
+  document.getElementById('pillsNavegacion').innerHTML = AREAS_CONFIG.map((a, i) =>
+    `<span class="pill-item ${i === areaIndex ? 'active' : ''}" onclick="seleccionarArea(${i})">${a.corto}</span>`).join('');
+
+  const filas = delDia.filter(r => (r.Area || '').toUpperCase() === areaObj.nombre);
+  const tbody = document.getElementById('cuerpoTabla');
+  if (filas.length === 0) {
+    tbody.innerHTML = `<tr><td colspan="6" class="empty-msg">No se registran permisos recibidos hoy para <strong>${areaObj.nombre}</strong></td></tr>`;
+    return;
+  }
+  tbody.innerHTML = filas.map(r => `
+    <tr>
+      <td>${r.Division || '-'}</td>
+      <td>${r.Planta || '-'}</td>
+      <td>${r.TAG || '-'}</td>
+      <td><span class="esp-tag">${r.Especialidad || '-'}</span></td>
+      <td>${r.Descripcion || '-'}</td>
+      <td><span class="permiso-num">${r.NumeroPermiso || '-'}</span></td>
+    </tr>`).join('');
+}
+
+setInterval(() => {
+  if (!enPausa) {
+    segundos--;
+    if (segundos <= 0) { areaIndex = (areaIndex + 1) % AREAS_CONFIG.length; segundos = SEGUNDOS_ROTACION; renderizar(); }
+    document.getElementById('timerSegundos').textContent = `00:${String(segundos).padStart(2, '0')} s`;
+  }
+}, 1000);
+
+function moverArea(d) { areaIndex = (areaIndex + d + AREAS_CONFIG.length) % AREAS_CONFIG.length; segundos = SEGUNDOS_ROTACION; renderizar(); }
+function seleccionarArea(i) { areaIndex = i; segundos = SEGUNDOS_ROTACION; renderizar(); }
+function alternarPausa() { enPausa = !enPausa; document.getElementById('btnPausa').textContent = enPausa ? '▶' : '⏸'; }
+
+actualizarEncabezadoTiempo();
+renderizar();
+recargarScriptDatos();
+setInterval(recargarScriptDatos, 15000);
