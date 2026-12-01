@@ -22,13 +22,13 @@ function normalizarFecha(str) {
   return limpio;
 }
 
-// Extrae solo el numero de OT (6 a 8 digitos) desde Notas o Descripcion
+// Extrae solo el numero limpio de OT (sin duplicar) desde Notas o inicio de Descripcion
 function extraerOT(notas, descripcion) {
-  const texto = `${notas || ''} ${descripcion || ''}`;
-  const match = texto.match(/\bO\.?\s*T\.?\s*[:#-]?\s*(\d{6,8})\b/i);
-  return match ? match : "";
+  const mNotas = `${notas || ''} ${descripcion || ''}`.match(/\bO\.?\s*T\.?\s*[:#-]?\s*(\d{6,8})\b/i);
+  if (mNotas && mNotas[1]) return mNotas[1];
+  const mDesc = (descripcion || '').match(/:\s*(\d{7,8})\b/);
+  return (mDesc && mDesc[1]) ? mDesc[1] : "";
 }
-
 function obtenerInfoSemanaOperativa(fechaRef) {
   const f = new Date(fechaRef.getFullYear(), fechaRef.getMonth(), fechaRef.getDate());
   const diasDesdeMartes = (f.getDay() - 2 + 7) % 7;
