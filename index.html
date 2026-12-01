@@ -46,10 +46,11 @@
     .table-scroll { flex:1; overflow-y:auto; }
     table { width:100%; border-collapse:collapse; text-align:left; }
     thead { background:var(--navy-light); color:#fff; position:sticky; top:0; }
-    th { padding:11px 14px; font-size:14px; border-right:1px solid rgba(255,255,255,.12); }
-    td { padding:10px 14px; font-size:14px; font-weight:600; border-bottom:1px solid var(--border); border-right:1px solid #f0f4f8; }
+    th { padding:11px 12px; font-size:14px; border-right:1px solid rgba(255,255,255,.12); }
+    td { padding:10px 12px; font-size:14px; font-weight:600; border-bottom:1px solid var(--border); border-right:1px solid #f0f4f8; }
     tbody tr:nth-child(even) { background:#f8fafc; }
     .permiso-num { background:#e6f4ea; color:#0d652d; border:1px solid #b7e1cd; padding:3px 10px; border-radius:6px; font-weight:800; }
+    .ot-num { background:#e8f0fe; color:#1967d2; border:1px solid #aecbfa; padding:3px 9px; border-radius:6px; font-weight:800; }
     .esp-tag { background:#fff4e5; color:#b25000; border:1px solid #ffd8a8; padding:2px 8px; border-radius:5px; font-size:12px; font-weight:700; text-transform:uppercase; }
     .empty-msg { text-align:center; padding:50px 20px; font-size:17px; color:var(--muted); font-weight:600; }
     .bottom-footer { background:var(--navy-dark); color:#fff; border-radius:8px; padding:8px 20px; display:flex; justify-content:space-between; align-items:center; font-size:14px; font-weight:600; }
@@ -65,7 +66,7 @@
     <div class="logo-card"><img src="logo_erres.png" alt="ERRES" /></div>
     <div class="header-center"><h1>PERMISOS DE TRABAJOS</h1><p>Servicio de Mantención Civil Mecánica - ENAP Refinerías S.A.</p></div>
     <div class="header-right">
-      <div class="psmc-badge" id="codigoSemana">PSMC 48</div>
+      <div class="psmc-badge" id="codigoSemana">PSMC 49</div>
       <div class="fecha-actual" id="fechaActualTexto">Cargando fecha...</div>
       <div class="ultima-act">Última actualización: <span id="horaActualizacion">--:-- hrs.</span></div>
     </div>
@@ -73,7 +74,7 @@
   <section class="middle-section">
     <div class="kpi-box"><div><div class="kpi-title">Permisos recibidos hoy</div><div class="kpi-sub" id="subFechaHoy">Fecha en curso</div></div><div class="kpi-value-row"><div class="kpi-icon">📋</div><div class="kpi-number" id="kpiHoy">0</div></div></div>
     <div class="kpi-box"><div><div class="kpi-title">Semana en curso</div><div class="kpi-sub" id="subRangoSemana">(Mar - Lun)</div></div><div class="kpi-value-row"><div class="kpi-icon">📅</div><div class="kpi-number" id="kpiSemana">0</div></div></div>
-    <div class="chart-card"><div class="chart-header"><div>📊 Distribución mensual por área (Acumulado)</div><span id="mesActualLabel">Noviembre 2026</span></div><div class="chart-body" id="graficoMensual"></div></div>
+    <div class="chart-card"><div class="chart-header"><div>📊 Distribución mensual por área (Acumulado)</div><span id="mesActualLabel">Diciembre 2026</span></div><div class="chart-body" id="graficoMensual"></div></div>
   </section>
   <main class="table-card">
     <div class="yellow-line"></div>
@@ -83,8 +84,18 @@
     </div>
     <div class="table-scroll">
       <table>
-        <thead><tr><th style="width:15%">División</th><th style="width:22%">Planta</th><th style="width:14%">TAG</th><th style="width:11%">Especialidad</th><th style="width:27%">Descripción del trabajo</th><th style="width:11%">N.° de permiso</th></tr></thead>
-        <tbody id="cuerpoTabla"><tr><td colspan="6" class="empty-msg">Cargando permisos...</td></tr></tbody>
+        <thead>
+          <tr>
+            <th style="width:14%">División</th>
+            <th style="width:20%">Planta</th>
+            <th style="width:13%">TAG</th>
+            <th style="width:11%">Especialidad</th>
+            <th style="width:24%">Descripción del trabajo</th>
+            <th style="width:9%">OT</th>
+            <th style="width:9%">N.° de permiso</th>
+          </tr>
+        </thead>
+        <tbody id="cuerpoTabla"><tr><td colspan="7" class="empty-msg">Cargando permisos...</td></tr></tbody>
       </table>
     </div>
   </main>

@@ -14,13 +14,19 @@ function formatoISO(f) {
   return `${f.getFullYear()}-${String(f.getMonth() + 1).padStart(2, '0')}-${String(f.getDate()).padStart(2, '0')}`;
 }
 
-// Convierte "30-11-2026" o "30/11/2026" a "2026-11-30" automaticamente
 function normalizarFecha(str) {
   if (!str) return "";
   const limpio = str.trim();
   const m = limpio.match(/^(\d{2})[-/](\d{2})[-/](\d{4})$/);
-  if (m) return `${m[3]}-${m[2]}-${m[1]}`;
+  if (m) return `${m}-${m}-${m}`;
   return limpio;
+}
+
+// Extrae solo el numero de OT (6 a 8 digitos) desde Notas o Descripcion
+function extraerOT(notas, descripcion) {
+  const texto = `${notas || ''} ${descripcion || ''}`;
+  const match = texto.match(/\bO\.?\s*T\.?\s*[:#-]?\s*(\d{6,8})\b/i);
+  return match ? match : "";
 }
 
 function obtenerInfoSemanaOperativa(fechaRef) {
@@ -96,18 +102,22 @@ function renderizar() {
   const filas = delDia.filter(r => (r.Area || '').toUpperCase() === areaObj.nombre);
   const tbody = document.getElementById('cuerpoTabla');
   if (filas.length === 0) {
-    tbody.innerHTML = `<tr><td colspan="6" class="empty-msg">No se registran permisos recibidos hoy para <strong>${areaObj.nombre}</strong></td></tr>`;
+    tbody.innerHTML = `<tr><td colspan="7" class="empty-msg">No se registran permisos recibidos hoy para <strong>${areaObj.nombre}</strong></td></tr>`;
     return;
   }
-  tbody.innerHTML = filas.map(r => `
-    <tr>
-      <td>${r.Division || '-'}</td>
-      <td>${r.Planta || '-'}</td>
-      <td>${r.TAG || '-'}</td>
-      <td><span class="esp-tag">${r.Especialidad || '-'}</span></td>
-      <td>${r.Descripcion || '-'}</td>
-      <td><span class="permiso-num">${r.NumeroPermiso || '-'}</span></td>
-    </tr>`).join('');
+  tbody.innerHTML = filas.map(r => {
+    const otLimpia = extraerOT(r.Notas, r.Descripcion);
+    return `
+      <tr>
+        <td>${r.Division || '-'}</td>
+        <td>${r.Planta || '-'}</td>
+        <td>${r.TAG || '-'}</td>
+        <td>${r.Especialidad ? `<span class="esp-tag">${r.Especialidad}</span>` : ''}</td>
+        <td>${r.Descripcion || '-'}</td>
+        <td>${otLimpia ? `<span class="ot-num">${otLimpia}</span>` : ''}</td>
+        <td><span class="permiso-num">${r.NumeroPermiso || '-'}</span></td>
+      </tr>`;
+  }).join('');
 }
 
 setInterval(() => {
