@@ -18,17 +18,17 @@ function normalizarFecha(str) {
   if (!str) return "";
   const limpio = str.trim();
   const m = limpio.match(/^(\d{2})[-/](\d{2})[-/](\d{4})$/);
-  if (m) return `${m}-${m}-${m}`;
+  if (m) return `${m[3]}-${m[2]}-${m[1]}`;
   return limpio;
 }
 
-// Extrae solo el numero limpio de OT (sin duplicar) desde Notas o inicio de Descripcion
 function extraerOT(notas, descripcion) {
   const mNotas = `${notas || ''} ${descripcion || ''}`.match(/\bO\.?\s*T\.?\s*[:#-]?\s*(\d{6,8})\b/i);
   if (mNotas && mNotas[1]) return mNotas[1];
   const mDesc = (descripcion || '').match(/:\s*(\d{7,8})\b/);
   return (mDesc && mDesc[1]) ? mDesc[1] : "";
 }
+
 function obtenerInfoSemanaOperativa(fechaRef) {
   const f = new Date(fechaRef.getFullYear(), fechaRef.getMonth(), fechaRef.getDate());
   const diasDesdeMartes = (f.getDay() - 2 + 7) % 7;
@@ -102,13 +102,15 @@ function renderizar() {
   const filas = delDia.filter(r => (r.Area || '').toUpperCase() === areaObj.nombre);
   const tbody = document.getElementById('cuerpoTabla');
   if (filas.length === 0) {
-    tbody.innerHTML = `<tr><td colspan="7" class="empty-msg">No se registran permisos recibidos hoy para <strong>${areaObj.nombre}</strong></td></tr>`;
+    tbody.innerHTML = `<tr><td colspan="9" class="empty-msg">No se registran permisos recibidos hoy para <strong>${areaObj.nombre}</strong></td></tr>`;
     return;
   }
   tbody.innerHTML = filas.map(r => {
     const otLimpia = extraerOT(r.Notas, r.Descripcion);
     return `
       <tr>
+        <td>${r.Horallegada ? `<span class="hora-tag">${r.Horallegada}</span>` : '-'}</td>
+        <td>${r.Horatermino ? `<span class="hora-tag">${r.Horatermino}</span>` : '-'}</td>
         <td>${r.Division || '-'}</td>
         <td>${r.Planta || '-'}</td>
         <td>${r.TAG || '-'}</td>
