@@ -9,9 +9,15 @@ const AREAS_CONFIG = [
 
 const SEGUNDOS_ROTACION = 20;
 let areaIndex = 0, segundos = SEGUNDOS_ROTACION, enPausa = false, baseDatos = [];
+let fechaSeleccionadaISO = "";
 
 function formatoISO(f) {
   return `${f.getFullYear()}-${String(f.getMonth() + 1).padStart(2, '0')}-${String(f.getDate()).padStart(2, '0')}`;
+}
+
+function parsearISOLocal(isoStr) {
+  const [y, m, d] = isoStr.split('-').map(Number);
+  return new Date(y, m - 1, d);
 }
 
 function normalizarFecha(str) {
@@ -46,13 +52,39 @@ function obtenerInfoSemanaOperativa(fechaRef) {
   };
 }
 
-function actualizarEncabezadoTiempo() {
-  const ahora = new Date();
-  const infoSem = obtenerInfoSemanaOperativa(ahora);
+function abrirCalendario() {
+  const input = document.getElementById('selectorFecha');
+  if (input && typeof input.showPicker === 'function') {
+    input.showPicker();
+  } else if (input) {
+    input.focus();
+    input.click();
+  }
+}
+
+function cambiarFechaFiltro(nuevaFechaISO) {
+  if (!nuevaFechaISO) return;
+  const hoyISO = formatoISO(new Date());
+  fechaSeleccionadaISO = (nuevaFechaISO === hoyISO) ? "" : nuevaFechaISO;
+  renderizar();
+}
+
+function volverAHoy() {
+  fechaSeleccionadaISO = "";
+  const input = document.getElementById('selectorFecha');
+  if (input) input.value = formatoISO(new Date());
+  renderizar();
+}
+
+function actualizarEncabezadoTiempo(fechaRef, esHistorico) {
+  const infoSem = obtenerInfoSemanaOperativa(fechaRef);
   document.getElementById('codigoSemana').textContent = infoSem.codigo;
   document.getElementById('subRangoSemana').textContent = infoSem.rangoTexto;
-  document.getElementById('fechaActualTexto').textContent = ahora.toLocaleDateString('es-CL', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' });
-  document.getElementById('mesActualLabel').textContent = ahora.toLocaleDateString('es-CL', { month: 'long', year: 'numeric' });
+  document.getElementById('fechaActualTexto').textContent = fechaRef.toLocaleDateString('es-CL', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' });
+  document.getElementById('mesActualLabel').textContent = fechaRef.toLocaleDateString('es-CL', { month: 'long', year: 'numeric' });
+
+  document.getElementById('tituloKpiDia').textContent = esHistorico ? 'Permisos de la fecha' : 'Permisos recibidos hoy';
+  document.getElementById('btnVolverHoy').style.display = esHistorico ? 'inline-block' : 'none';
 }
 
 function recargarScriptDatos() {
@@ -72,16 +104,26 @@ function recargarScriptDatos() {
 }
 
 function renderizar() {
-  actualizarEncabezadoTiempo();
-  const ahora = new Date(), hoyISO = formatoISO(ahora), infoSem = obtenerInfoSemanaOperativa(ahora);
-  const inicioMesISO = `${ahora.getFullYear()}-${String(ahora.getMonth() + 1).padStart(2, '0')}-01`;
+  const hoyRealISO = formatoISO(new Date());
+  const objetivoISO = fechaSeleccionadaISO || hoyRealISO;
+  const esHistorico = objetivoISO !== hoyRealISO;
+  const fechaRef = parsearISOLocal(objetivoISO);
 
-  const delDia = baseDatos.filter(r => normalizarFecha(r.Fecha) === hoyISO);
+  const input = document.getElementById('selectorFecha');
+  if (input && input.value !== objetivoISO) input.value = objetivoISO;
+
+  actualizarEncabezadoTiempo(fechaRef, esHistorico);
+
+  const infoSem = obtenerInfoSemanaOperativa(fechaRef);
+  const inicioMesISO = `${fechaRef.getFullYear()}-${String(fechaRef.getMonth() + 1).padStart(2, '0')}-01`;
+  const finMesISO = `${fechaRef.getFullYear()}-${String(fechaRef.getMonth() + 1).padStart(2, '0')}-31`;
+
+  const delDia = baseDatos.filter(r => normalizarFecha(r.Fecha) === objetivoISO);
   const deLaSemana = baseDatos.filter(r => { const f = normalizarFecha(r.Fecha); return f >= infoSem.inicioISO && f <= infoSem.finISO; });
-  const delMes = baseDatos.filter(r => { const f = normalizarFecha(r.Fecha); return f >= inicioMesISO && f <= hoyISO; });
+  const delMes = baseDatos.filter(r => { const f = normalizarFecha(r.Fecha); return f >= inicioMesISO && f <= finMesISO; });
 
   document.getElementById('kpiHoy').textContent = delDia.length;
-  document.getElementById('subFechaHoy').textContent = `Fecha: ${hoyISO.split('-').reverse().join('-')}`;
+  document.getElementById('subFechaHoy').textContent = `Fecha: ${objetivoISO.split('-').reverse().join('-')}`;
   document.getElementById('kpiSemana').textContent = deLaSemana.length;
 
   const conteos = AREAS_CONFIG.map(a => ({ ...a, total: delMes.filter(r => (r.Area || '').toUpperCase() === a.nombre).length }));
@@ -102,13 +144,15 @@ function renderizar() {
   const filas = delDia.filter(r => (r.Area || '').toUpperCase() === areaObj.nombre);
   const tbody = document.getElementById('cuerpoTabla');
   if (filas.length === 0) {
-    tbody.innerHTML = `<tr><td colspan="9" class="empty-msg">No se registran permisos recibidos hoy para <strong>${areaObj.nombre}</strong></td></tr>`;
+    const textoFechaMsg = esHistorico ? `el <strong>${objetivoISO.split('-').reverse().join('-')}</strong>` : 'hoy';
+    tbody.innerHTML = `<tr><td colspan="10" class="empty-msg">No se registran permisos recibidos ${textoFechaMsg} para <strong>${areaObj.nombre}</strong></td></tr>`;
     return;
   }
-  tbody.innerHTML = filas.map(r => {
+  tbody.innerHTML = filas.map((r, idx) => {
     const otLimpia = extraerOT(r.Notas, r.Descripcion);
     return `
       <tr>
+        <td class="num-col">${idx + 1}</td>
         <td>${r.Horallegada ? `<span class="hora-tag">${r.Horallegada}</span>` : '-'}</td>
         <td>${r.Horatermino ? `<span class="hora-tag">${r.Horatermino}</span>` : '-'}</td>
         <td>${r.Division || '-'}</td>
@@ -134,7 +178,8 @@ function moverArea(d) { areaIndex = (areaIndex + d + AREAS_CONFIG.length) % AREA
 function seleccionarArea(i) { areaIndex = i; segundos = SEGUNDOS_ROTACION; renderizar(); }
 function alternarPausa() { enPausa = !enPausa; document.getElementById('btnPausa').textContent = enPausa ? '▶' : '⏸'; }
 
-actualizarEncabezadoTiempo();
+const hoyInicial = formatoISO(new Date());
+actualizarEncabezadoTiempo(parsearISOLocal(hoyInicial), false);
 renderizar();
 recargarScriptDatos();
 setInterval(recargarScriptDatos, 15000);
