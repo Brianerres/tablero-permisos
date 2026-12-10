@@ -27,7 +27,7 @@
     .btn-hoy:hover { filter:brightness(1.08); }
     .kpi-value-row { display:flex; align-items:center; justify-content:space-between; margin-top:6px; }
     .kpi-icon { position:relative; width:44px; height:44px; border-radius:8px; background:rgba(255,255,255,.1); display:flex; align-items:center; justify-content:center; font-size:22px; }
-    .kpi-icon.clickable { cursor:pointer; border:1px solid rgba(255,255,255,.2); }
+    .kpi-icon.clickable { cursor:pointer; border:1px solid rgba(255,255,255,.2); transition:background .2s, border-color .2s; }
     .kpi-icon.clickable:hover { background:rgba(244,180,0,.22); border-color:var(--yellow); }
     .date-picker-hidden { position:absolute; inset:0; width:100%; height:100%; opacity:0; cursor:pointer; border:none; }
     .kpi-number { font-size:46px; font-weight:800; line-height:1; }
@@ -37,7 +37,7 @@
     .chart-body { flex:1; display:grid; grid-template-columns:repeat(6,1fr); align-items:flex-end; gap:10px; padding:22px 16px 8px; }
     .bar-col { display:flex; flex-direction:column; align-items:center; height:100%; justify-content:flex-end; }
     .bar-val { font-size:15px; font-weight:800; color:var(--navy-dark); margin-bottom:4px; }
-    .bar-fill { width:52%; min-height:6px; border-radius:5px 5px 0 0; }
+    .bar-fill { width:52%; min-height:6px; border-radius:5px 5px 0 0; transition:height .5s ease; }
     .bar-label { font-size:11px; font-weight:700; text-align:center; margin-top:6px; height:26px; display:flex; align-items:center; }
     .table-card { flex:1; background:#fff; border-radius:10px; border:1px solid var(--border); display:flex; flex-direction:column; overflow:hidden; }
     .yellow-line { height:5px; background:var(--yellow); }
@@ -47,11 +47,8 @@
     .banner-title { font-size:21px; font-weight:800; }
     .banner-right { display:flex; align-items:center; gap:12px; font-size:15px; }
     .countdown-text strong { color:var(--yellow); font-size:17px; }
-    .controls-mini { display:flex; gap:6px; margin-left:8px; align-items:center; }
-    .btn-ctrl { background:rgba(255,255,255,.12); border:1px solid rgba(255,255,255,.25); color:#fff; padding:4px 9px; border-radius:5px; cursor:pointer; font-size:12px; font-weight:600; display:inline-flex; align-items:center; justify-content:center; height:28px; }
-    .btn-ctrl:hover { background:rgba(255,255,255,.22); }
-    .btn-download { background:#15803d; border:1px solid #4ade80; color:#fff; padding:4px 9px; border-radius:5px; cursor:pointer; display:inline-flex; align-items:center; justify-content:center; height:28px; }
-    .btn-download:hover { background:#166534; }
+    .controls-mini { display:flex; gap:6px; margin-left:8px; }
+    .btn-ctrl { background:rgba(255,255,255,.12); border:1px solid rgba(255,255,255,.25); color:#fff; padding:4px 9px; border-radius:5px; cursor:pointer; font-size:12px; font-weight:600; }
     .table-scroll { flex:1; overflow-y:auto; }
     table { width:100%; border-collapse:collapse; text-align:left; }
     thead { background:var(--navy-light); color:#fff; position:sticky; top:0; }
@@ -106,19 +103,7 @@
     <div class="yellow-line"></div>
     <div class="table-banner">
       <div class="banner-left"><span class="banner-icon">☰</span><div class="banner-title" id="tituloAreaTabla">Permisos de Trabajo – FRACCIONAMIENTO / HIDRÓGENO</div></div>
-      <div class="banner-right">
-        <span id="contadorArea">Área 1 de 6</span>
-        <span>|</span>
-        <span class="countdown-text">Próxima área en: <strong id="timerSegundos">00:20 s</strong></span>
-        <div class="controls-mini">
-          <button class="btn-ctrl" onclick="moverArea(-1)">◀</button>
-          <button class="btn-ctrl" id="btnPausa" onclick="alternarPausa()">⏸</button>
-          <button class="btn-ctrl" onclick="moverArea(1)">▶</button>
-          <button class="btn-download" onclick="descargarExcel()" title="Descargar Excel del día">
-            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
-          </button>
-        </div>
-      </div>
+      <div class="banner-right"><span id="contadorArea">Área 1 de 6</span><span>|</span><span class="countdown-text">Próxima área en: <strong id="timerSegundos">00:20 s</strong></span><div class="controls-mini"><button class="btn-ctrl" onclick="moverArea(-1)">◀</button><button class="btn-ctrl" id="btnPausa" onclick="alternarPausa()">⏸</button><button class="btn-ctrl" onclick="moverArea(1)">▶</button></div></div>
     </div>
     <div class="table-scroll">
       <table>
@@ -145,7 +130,6 @@
     <div class="area-pills" id="pillsNavegacion"></div>
     <div>ERRES – Información de Permisos de Trabajo</div>
   </footer>
-  <script src="app_tablero.js?v=6"></script>
+  <script src="app_tablero.js?v=3"></script>
 </body>
 </html>
-
