@@ -86,13 +86,7 @@ function actualizarEncabezadoTiempo(fechaRef, esHistorico) {
   document.getElementById('tituloKpiDia').textContent = esHistorico ? 'Permisos de la fecha' : 'Permisos recibidos hoy';
   document.getElementById('btnVolverHoy').style.display = esHistorico ? 'inline-block' : 'none';
 }
-
 function descargarExcel() {
-  if (typeof XLSX === 'undefined') {
-    alert('No se pudo cargar la librería de Excel. Verifica tu conexión a internet.');
-    return;
-  }
-
   const objetivoISO = fechaSeleccionadaISO || formatoISO(new Date());
   const delDia = baseDatos.filter(r => normalizarFecha(r.Fecha) === objetivoISO);
 
@@ -101,37 +95,14 @@ function descargarExcel() {
     return;
   }
 
+  const escXML = str => String(str ?? '')
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;');
+
   const areaObj = AREAS_CONFIG[areaIndex];
   const delArea = delDia.filter(r => (r.Area || '').toUpperCase() === areaObj.nombre);
-
-  const construirHoja = (lista, incluirColArea) => {
-    const filasExcel = lista.map((r, idx) => {
-      const base = { "N°": idx + 1 };
-      if (incluirColArea) base["Área"] = r.Area || "OTRAS ÁREAS";
-      base["Recepción"] = r.Horallegada || "-";
-      base["Cierre"] = r.Horatermino || "-";
-      base["División"] = r.Division || "-";
-      base["Planta"] = r.Planta || "-";
-      base["TAG"] = r.TAG || "-";
-      base["Especialidad"] = r.Especialidad || "-";
-      base["Descripción del trabajo"] = r.Descripcion || "-";
-      base["OT"] = extraerOT(r.Notas, r.Descripcion) || "-";
-      base["N.° Permiso"] = r.NumeroPermiso || "-";
-      base["Estado / Observación Terreno"] = "";
-      return base;
-    });
-
-    const ws = XLSX.utils.json_to_sheet(filasExcel);
-    const totalCols = incluirColArea ? 12 : 11;
-    const ultimaColLetra = XLSX.utils.encode_col(totalCols - 1);
-    ws['!autofilter'] = { ref: `A1:${ultimaColLetra}${filasExcel.length + 1}` };
-
-    ws['!cols'] = incluirColArea
-      ? [{ wch: 5 }, { wch: 26 }, { wch: 11 }, { wch: 10 }, { wch: 24 }, { wch: 28 }, { wch: 16 }, { wch: 15 }, { wch: 48 }, { wch: 12 }, { wch: 13 }, { wch: 28 }]
-      : [{ wch: 5 }, { wch: 11 }, { wch: 10 }, { wch: 24 }, { wch: 28 }, { wch: 16 }, { wch: 15 }, { wch: 48 }, { wch: 12 }, { wch: 13 }, { wch: 28 }];
-
-    return ws;
-  };
 
   const ordenAreas = AREAS_CONFIG.map(a => a.nombre);
   const delDiaOrdenado = [...delDia].sort((a, b) => {
@@ -140,15 +111,107 @@ function descargarExcel() {
     return (ia === -1 ? 99 : ia) - (ib === -1 ? 99 : ib);
   });
 
-  const wb = XLSX.utils.book_new();
-  XLSX.utils.book_append_sheet(wb, construirHoja(delDiaOrdenado, true), "Todo el Dia (Filtrable)");
+  const generarWorksheetXML = (nombreHoja, lista, incluirColArea) => {
+    const headers = incluirColArea
+      ? ["N°", "Área", "Recepción", "Cierre", "División", "Planta", "TAG", "Especialidad", "Descripción del trabajo", "OT", "N.° Permiso", "Estado / Observación Terreno"]
+      : ["N°", "Recepción", "Cierre", "División", "Planta", "TAG", "Especialidad", "Descripción del trabajo", "OT", "N.° Permiso", "Estado / Observación Terreno"];
 
-  if (delArea.length > 0) {
-    const nombreHojaArea = areaObj.corto.replace(/[\\/?*[\]:]/g, '').substring(0, 30);
-    XLSX.utils.book_append_sheet(wb, construirHoja(delArea, false), nombreHojaArea);
-  }
+    const anchos = incluirColArea
+      ? [35, 165, 65, 60, 130, 165, 105, 95, 290, 75, 80, 175]
+      :;
 
-  XLSX.writeFile(wb, `Permisos_ERRES_${objetivoISO}.xlsx`);
+    const colsXML = anchos.map(w => `<Column ss:AutoFitWidth="0" ss:Width="${w}"/>`).join('');
+
+    const headerCells = headers.map(h =>
+      `<Cell ss:StyleID="sHeader"><Data ss:Type="String">${escXML(h)}</Data></Cell>`
+    ).join('');
+
+    const rowsXML = lista.map((r, idx) => {
+      const otLimpia = extraerOT(r.Notas, r.Descripcion) || "-";
+      const vals = incluirColArea
+        ? [idx + 1, r.Area || "OTRAS ÁREAS", r.Horallegada || "-", r.Horatermino || "-", r.Division || "-", r.Planta || "-", r.TAG || "-", r.Especialidad || "-", r.Descripcion || "-", otLimpia, r.NumeroPermiso || "-", ""]
+        : [idx + 1, r.Horallegada || "-", r.Horatermino || "-", r.Division || "-", r.Planta || "-", r.TAG || "-", r.Especialidad || "-", r.Descripcion || "-", otLimpia, r.NumeroPermiso || "-", ""];
+
+      const cells = vals.map((v, cIdx) => {
+        const tipo = cIdx === 0 ? "Number" : "String";
+        const estilo = cIdx === 0 ? "sCenter" : "sCell";
+        return `<Cell ss:StyleID="${estilo}"><Data ss:Type="${tipo}">${escXML(v)}</Data></Cell>`;
+      }).join('');
+
+      return `<Row ss:Height="22">${cells}</Row>`;
+    }).join('');
+
+    const totalCols = headers.length;
+    const totalRows = lista.length + 1;
+
+    return `
+      <Worksheet ss:Name="${escXML(nombreHoja)}">
+        <Table ss:ExpandedColumnCount="${totalCols}" ss:ExpandedRowCount="${totalRows}" x:FullColumns="1" x:FullRows="1">
+          ${colsXML}
+          <Row ss:Height="25">${headerCells}</Row>
+          ${rowsXML}
+        </Table>
+        <AutoFilter x:Range="R1C1:R${totalRows}C${totalCols}" xmlns="urn:schemas-microsoft-com:office:excel"/>
+      </Worksheet>`;
+  };
+
+  const hoja1 = generarWorksheetXML("Todo el Dia (Filtrable)", delDiaOrdenado, true);
+  const nombreHoja2 = areaObj.corto.replace(/[\\/?*[\]:]/g, '').substring(0, 30);
+  const hoja2 = delArea.length > 0 ? generarWorksheetXML(nombreHoja2, delArea, false) : '';
+
+  const workbookXML = `<?xml version="1.0" encoding="UTF-8"?>
+<?mso-application progid="Excel.Sheet"?>
+<Workbook xmlns="urn:schemas-microsoft-com:office:spreadsheet"
+ xmlns:o="urn:schemas-microsoft-com:office:office"
+ xmlns:x="urn:schemas-microsoft-com:office:excel"
+ xmlns:ss="urn:schemas-microsoft-com:office:spreadsheet">
+ <Styles>
+  <Style ss:ID="Default" ss:Name="Normal">
+   <Alignment ss:Vertical="Center" ss:WrapText="1"/>
+   <Font ss:FontName="Calibri" ss:Size="10" ss:Color="#102A43"/>
+  </Style>
+  <Style ss:ID="sHeader">
+   <Alignment ss:Horizontal="Center" ss:Vertical="Center" ss:WrapText="1"/>
+   <Borders>
+    <Border ss:Position="Bottom" ss:LineStyle="Continuous" ss:Weight="1" ss:Color="#D9E2EC"/>
+    <Border ss:Position="Left" ss:LineStyle="Continuous" ss:Weight="1" ss:Color="#1E498A"/>
+    <Border ss:Position="Right" ss:LineStyle="Continuous" ss:Weight="1" ss:Color="#1E498A"/>
+    <Border ss:Position="Top" ss:LineStyle="Continuous" ss:Weight="1" ss:Color="#1E498A"/>
+   </Borders>
+   <Font ss:FontName="Calibri" ss:Size="10" ss:Bold="1" ss:Color="#FFFFFF"/>
+   <Interior ss:Color="#0B2956" ss:Pattern="Solid"/>
+  </Style>
+  <Style ss:ID="sCell">
+   <Alignment ss:Vertical="Center" ss:WrapText="1"/>
+   <Borders>
+    <Border ss:Position="Bottom" ss:LineStyle="Continuous" ss:Weight="1" ss:Color="#D9E2EC"/>
+    <Border ss:Position="Left" ss:LineStyle="Continuous" ss:Weight="1" ss:Color="#D9E2EC"/>
+    <Border ss:Position="Right" ss:LineStyle="Continuous" ss:Weight="1" ss:Color="#D9E2EC"/>
+   </Borders>
+  </Style>
+  <Style ss:ID="sCenter">
+   <Alignment ss:Horizontal="Center" ss:Vertical="Center"/>
+   <Borders>
+    <Border ss:Position="Bottom" ss:LineStyle="Continuous" ss:Weight="1" ss:Color="#D9E2EC"/>
+    <Border ss:Position="Left" ss:LineStyle="Continuous" ss:Weight="1" ss:Color="#D9E2EC"/>
+    <Border ss:Position="Right" ss:LineStyle="Continuous" ss:Weight="1" ss:Color="#D9E2EC"/>
+   </Borders>
+   <Font ss:FontName="Calibri" ss:Size="10" ss:Bold="1" ss:Color="#0B2956"/>
+  </Style>
+ </Styles>
+ ${hoja1}
+ ${hoja2}
+</Workbook>`;
+
+  const blob = new Blob(["\uFEFF" + workbookXML], { type: "application/vnd.ms-excel;charset=utf-8;" });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement("a");
+  a.href = url;
+  a.download = `Permisos_ERRES_${objetivoISO}.xls`;
+  document.body.appendChild(a);
+  a.click();
+  document.body.removeChild(a);
+  URL.revokeObjectURL(url);
 }
 
 function recargarScriptDatos() {
