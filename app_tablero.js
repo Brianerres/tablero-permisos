@@ -87,6 +87,70 @@ function actualizarEncabezadoTiempo(fechaRef, esHistorico) {
   document.getElementById('btnVolverHoy').style.display = esHistorico ? 'inline-block' : 'none';
 }
 
+function descargarExcel() {
+  if (typeof XLSX === 'undefined') {
+    alert('No se pudo cargar la librería de Excel. Verifica tu conexión a internet.');
+    return;
+  }
+
+  const objetivoISO = fechaSeleccionadaISO || formatoISO(new Date());
+  const delDia = baseDatos.filter(r => normalizarFecha(r.Fecha) === objetivoISO);
+
+  if (delDia.length === 0) {
+    alert(`No hay permisos registrados para la fecha ${objetivoISO.split('-').reverse().join('-')}.`);
+    return;
+  }
+
+  const areaObj = AREAS_CONFIG[areaIndex];
+  const delArea = delDia.filter(r => (r.Area || '').toUpperCase() === areaObj.nombre);
+
+  const construirHoja = (lista, incluirColArea) => {
+    const filasExcel = lista.map((r, idx) => {
+      const base = { "N°": idx + 1 };
+      if (incluirColArea) base["Área"] = r.Area || "OTRAS ÁREAS";
+      base["Recepción"] = r.Horallegada || "-";
+      base["Cierre"] = r.Horatermino || "-";
+      base["División"] = r.Division || "-";
+      base["Planta"] = r.Planta || "-";
+      base["TAG"] = r.TAG || "-";
+      base["Especialidad"] = r.Especialidad || "-";
+      base["Descripción del trabajo"] = r.Descripcion || "-";
+      base["OT"] = extraerOT(r.Notas, r.Descripcion) || "-";
+      base["N.° Permiso"] = r.NumeroPermiso || "-";
+      base["Estado / Observación Terreno"] = "";
+      return base;
+    });
+
+    const ws = XLSX.utils.json_to_sheet(filasExcel);
+    const totalCols = incluirColArea ? 12 : 11;
+    const ultimaColLetra = XLSX.utils.encode_col(totalCols - 1);
+    ws['!autofilter'] = { ref: `A1:${ultimaColLetra}${filasExcel.length + 1}` };
+
+    ws['!cols'] = incluirColArea
+      ? [{ wch: 5 }, { wch: 26 }, { wch: 11 }, { wch: 10 }, { wch: 24 }, { wch: 28 }, { wch: 16 }, { wch: 15 }, { wch: 48 }, { wch: 12 }, { wch: 13 }, { wch: 28 }]
+      : [{ wch: 5 }, { wch: 11 }, { wch: 10 }, { wch: 24 }, { wch: 28 }, { wch: 16 }, { wch: 15 }, { wch: 48 }, { wch: 12 }, { wch: 13 }, { wch: 28 }];
+
+    return ws;
+  };
+
+  const ordenAreas = AREAS_CONFIG.map(a => a.nombre);
+  const delDiaOrdenado = [...delDia].sort((a, b) => {
+    const ia = ordenAreas.indexOf((a.Area || '').toUpperCase());
+    const ib = ordenAreas.indexOf((b.Area || '').toUpperCase());
+    return (ia === -1 ? 99 : ia) - (ib === -1 ? 99 : ib);
+  });
+
+  const wb = XLSX.utils.book_new();
+  XLSX.utils.book_append_sheet(wb, construirHoja(delDiaOrdenado, true), "Todo el Dia (Filtrable)");
+
+  if (delArea.length > 0) {
+    const nombreHojaArea = areaObj.corto.replace(/[\\/?*[\]:]/g, '').substring(0, 30);
+    XLSX.utils.book_append_sheet(wb, construirHoja(delArea, false), nombreHojaArea);
+  }
+
+  XLSX.writeFile(wb, `Permisos_ERRES_${objetivoISO}.xlsx`);
+}
+
 function recargarScriptDatos() {
   const old = document.getElementById('scriptDatosVivo');
   if (old) old.remove();
@@ -183,3 +247,4 @@ actualizarEncabezadoTiempo(parsearISOLocal(hoyInicial), false);
 renderizar();
 recargarScriptDatos();
 setInterval(recargarScriptDatos, 15000);
+
