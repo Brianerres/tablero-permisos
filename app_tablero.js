@@ -1,3 +1,101 @@
+const AREAS_CONFIG = [
+  { nombre: "FRACCIONAMIENTO / HIDRÓGENO", corto: "Fracc. / Hidrógeno", color: "#1d4ed8" },
+  { nombre: "COKER / ALQUILACIÓN", corto: "Coker / Alquilación", color: "#0284c7" },
+  { nombre: "CRACKING", corto: "Cracking", color: "#15803d" },
+  { nombre: "SUMINISTROS", corto: "Suministros", color: "#d97706" },
+  { nombre: "ZONA INTERMEDIA", corto: "Zona Intermedia", color: "#6d28d9" },
+  { nombre: "OLEODUCTO - ACUEDUCTO", corto: "Oleo. / Acueducto", color: "#0d9488" }
+];
+
+const SEGUNDOS_ROTACION = 20;
+const DIAS_RETENCION_TV = 90;
+let areaIndex = 0, segundos = SEGUNDOS_ROTACION, enPausa = false, baseDatos = [];
+let fechaSeleccionadaISO = "";
+let huellaDatosAnterior = "";
+
+function formatoISO(f) {
+  return f.getFullYear() + '-' + String(f.getMonth() + 1).padStart(2, '0') + '-' + String(f.getDate()).padStart(2, '0');
+}
+
+function parsearISOLocal(isoStr) {
+  const p = isoStr.split('-').map(Number);
+  return new Date(p[0], p[1] - 1, p[2]);
+}
+
+function normalizarFecha(str) {
+  if (!str) return "";
+  const limpio = str.trim();
+  const m = limpio.match(/^(\d{2})[-/](\d{2})[-/](\d{4})$/);
+  if (m) return m[3] + '-' + m[2] + '-' + m[1];
+  return limpio;
+}
+
+function obtenerFechaCorteISO() {
+  const limite = new Date();
+  limite.setDate(limite.getDate() - DIAS_RETENCION_TV);
+  return formatoISO(limite);
+}
+
+function extraerOT(notas, descripcion) {
+  const texto = (notas || '') + ' ' + (descripcion || '');
+  const mNotas = texto.match(/\bO\.?\s*T\.?\s*[:#-]?\s*(\d{6,8})\b/i);
+  if (mNotas && mNotas[1]) return mNotas[1];
+  const mDesc = (descripcion || '').match(/:\s*(\d{7,8})\b/);
+  return (mDesc && mDesc[1]) ? mDesc[1] : "";
+}
+
+function obtenerInfoSemanaOperativa(fechaRef) {
+  const f = new Date(fechaRef.getFullYear(), fechaRef.getMonth(), fechaRef.getDate());
+  const diasDesdeMartes = (f.getDay() - 2 + 7) % 7;
+  const inicioMartes = new Date(f); inicioMartes.setDate(f.getDate() - diasDesdeMartes);
+  const finLunes = new Date(inicioMartes); finLunes.setDate(inicioMartes.getDate() + 6);
+  const primerEnero = new Date(inicioMartes.getFullYear(), 0, 1);
+  const martesSemana1 = new Date(primerEnero); martesSemana1.setDate(primerEnero.getDate() - ((primerEnero.getDay() - 2 + 7) % 7));
+  const numSemana = Math.round((inicioMartes - martesSemana1) / 604800000) + 1;
+  const fmt = d => String(d.getDate()).padStart(2, '0') + '/' + String(d.getMonth() + 1).padStart(2, '0');
+  return {
+    codigo: 'PSMC ' + numSemana,
+    inicioISO: formatoISO(inicioMartes),
+    finISO: formatoISO(finLunes),
+    rangoTexto: '(Mar ' + fmt(inicioMartes) + ' - Lun ' + fmt(finLunes) + ')'
+  };
+}
+
+function abrirCalendario() {
+  const input = document.getElementById('selectorFecha');
+  if (input && typeof input.showPicker === 'function') {
+    input.showPicker();
+  } else if (input) {
+    input.focus();
+    input.click();
+  }
+}
+
+function cambiarFechaFiltro(nuevaFechaISO) {
+  if (!nuevaFechaISO) return;
+  const hoyISO = formatoISO(new Date());
+  fechaSeleccionadaISO = (nuevaFechaISO === hoyISO) ? "" : nuevaFechaISO;
+  renderizar();
+}
+
+function volverAHoy() {
+  fechaSeleccionadaISO = "";
+  const input = document.getElementById('selectorFecha');
+  if (input) input.value = formatoISO(new Date());
+  renderizar();
+}
+
+function actualizarEncabezadoTiempo(fechaRef, esHistorico) {
+  const infoSem = obtenerInfoSemanaOperativa(fechaRef);
+  document.getElementById('codigoSemana').textContent = infoSem.codigo;
+  document.getElementById('subRangoSemana').textContent = infoSem.rangoTexto;
+  document.getElementById('fechaActualTexto').textContent = fechaRef.toLocaleDateString('es-CL', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' });
+  document.getElementById('mesActualLabel').textContent = fechaRef.toLocaleDateString('es-CL', { month: 'long', year: 'numeric' });
+  document.getElementById('tituloKpiDia').textContent = esHistorico ? 'Permisos de la fecha' : 'Permisos recibidos hoy';
+  document.getElementById('btnVolverHoy').style.display = esHistorico ? 'inline-block' : 'none';
+}
+// FIN BLOQUE 1
+
 function recargarScriptDatos() {
   const old = document.getElementById('scriptDatosVivo');
   if (old) old.remove();
