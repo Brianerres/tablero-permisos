@@ -94,8 +94,6 @@ function actualizarEncabezadoTiempo(fechaRef, esHistorico) {
   document.getElementById('tituloKpiDia').textContent = esHistorico ? 'Permisos de la fecha' : 'Permisos recibidos hoy';
   document.getElementById('btnVolverHoy').style.display = esHistorico ? 'inline-block' : 'none';
 }
-// FIN BLOQUE 1
-
 function recargarScriptDatos() {
   const old = document.getElementById('scriptDatosVivo');
   if (old) old.remove();
