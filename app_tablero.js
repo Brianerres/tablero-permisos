@@ -57,7 +57,6 @@ function obtenerEspecialidad(esp, descripcion) {
   if (/\bMAQUINARIA\b/.test(d)) encontradas.push('MAQUINARIA');
   return encontradas.join(' - ');
 }
-}
 
 function obtenerInfoSemanaOperativa(fechaRef) {
   const f = new Date(fechaRef.getFullYear(), fechaRef.getMonth(), fechaRef.getDate());
