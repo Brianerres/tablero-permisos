@@ -44,17 +44,13 @@ function extraerOT(notas, descripcion) {
   const mParen = (descripcion || '').match(/\(\s*(\d{7,8})\s*\)/);
   return (mParen && mParen[1]) ? mParen[1] : "";
 }
-
 function obtenerEspecialidad(esp, descripcion) {
   if (esp && esp.trim() !== '') return esp.trim();
   const d = (descripcion || '').toUpperCase();
   const encontradas = [];
-  if (/\bCIVIL(ES)?\b/.test(d)) encontradas.push('CIVIL');
+  if (/\b(CIVIL(ES)?|AISLACI[OÓ]N|ANDAMIOS?)\b/.test(d)) encontradas.push('CIVIL');
   if (/\bMEC[AÁ]NIC[OA]S?\b/.test(d)) encontradas.push('MECÁNICA');
-  if (/\bSOLDADURA|SOLDADOR(ES)?\b/.test(d)) encontradas.push('SOLDADURA');
-  if (/\bAISLACI[OÓ]N\b/.test(d)) encontradas.push('AISLACIÓN');
-  if (/\bANDAMIOS?\b/.test(d)) encontradas.push('ANDAMIOS');
-  if (/\bMAQUINARIA\b/.test(d)) encontradas.push('MAQUINARIA');
+  if (/\b(SOLDADURA|SOLDADOR(ES)?)\b/.test(d)) encontradas.push('SOLDADURA');
   return encontradas.join(' - ');
 }
 
