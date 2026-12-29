@@ -35,13 +35,28 @@ function obtenerFechaCorteISO() {
   limite.setDate(limite.getDate() - DIAS_RETENCION_TV);
   return formatoISO(limite);
 }
-
 function extraerOT(notas, descripcion) {
   const texto = (notas || '') + ' ' + (descripcion || '');
   const mNotas = texto.match(/\bO\.?\s*T\.?\s*[:#-]?\s*(\d{6,8})\b/i);
   if (mNotas && mNotas[1]) return mNotas[1];
   const mDesc = (descripcion || '').match(/:\s*(\d{7,8})\b/);
-  return (mDesc && mDesc[1]) ? mDesc[1] : "";
+  if (mDesc && mDesc[1]) return mDesc[1];
+  const mParen = (descripcion || '').match(/\(\s*(\d{7,8})\s*\)/);
+  return (mParen && mParen[1]) ? mParen[1] : "";
+}
+
+function obtenerEspecialidad(esp, descripcion) {
+  if (esp && esp.trim() !== '') return esp.trim();
+  const d = (descripcion || '').toUpperCase();
+  const encontradas = [];
+  if (/\bCIVIL(ES)?\b/.test(d)) encontradas.push('CIVIL');
+  if (/\bMEC[AÁ]NIC[OA]S?\b/.test(d)) encontradas.push('MECÁNICA');
+  if (/\bSOLDADURA|SOLDADOR(ES)?\b/.test(d)) encontradas.push('SOLDADURA');
+  if (/\bAISLACI[OÓ]N\b/.test(d)) encontradas.push('AISLACIÓN');
+  if (/\bANDAMIOS?\b/.test(d)) encontradas.push('ANDAMIOS');
+  if (/\bMAQUINARIA\b/.test(d)) encontradas.push('MAQUINARIA');
+  return encontradas.join(' - ');
+}
 }
 
 function obtenerInfoSemanaOperativa(fechaRef) {
@@ -166,8 +181,9 @@ function renderizar() {
     tbody.innerHTML = '<tr><td colspan="10" class="empty-msg">No se registran permisos recibidos ' + textoFechaMsg + ' para <strong>' + areaObj.nombre + '</strong></td></tr>';
     return;
   }
-  tbody.innerHTML = filas.map((r, idx) => {
+   tbody.innerHTML = filas.map((r, idx) => {
     const otLimpia = extraerOT(r.Notas, r.Descripcion);
+    const espFinal = obtenerEspecialidad(r.Especialidad, r.Descripcion);
     return '<tr>' +
       '<td class="num-col">' + (idx + 1) + '</td>' +
       '<td>' + (r.Horallegada ? '<span class="hora-tag">' + r.Horallegada + '</span>' : '-') + '</td>' +
@@ -175,12 +191,13 @@ function renderizar() {
       '<td>' + (r.Division || '-') + '</td>' +
       '<td>' + (r.Planta || '-') + '</td>' +
       '<td>' + (r.TAG || '-') + '</td>' +
-      '<td>' + (r.Especialidad ? '<span class="esp-tag">' + r.Especialidad + '</span>' : '') + '</td>' +
+      '<td>' + (espFinal ? '<span class="esp-tag">' + espFinal + '</span>' : '') + '</td>' +
       '<td>' + (r.Descripcion || '-') + '</td>' +
       '<td>' + (otLimpia ? '<span class="ot-num">' + otLimpia + '</span>' : '') + '</td>' +
       '<td><span class="permiso-num">' + (r.NumeroPermiso || '-') + '</span></td>' +
     '</tr>';
   }).join('');
+
 }
 
 setInterval(() => {
